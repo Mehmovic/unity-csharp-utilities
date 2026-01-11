@@ -5,18 +5,21 @@ using UnityEngine;
 
 namespace Mehmovic.Tools.Utility {
     public class CoroutineWrapper {
+        private enum State { Ready, Running, Killed, Finished }
         private readonly MonoBehaviour _mono;
         private readonly Func<IEnumerator> _enumeratorFunc;
 
         private Coroutine _coroutine;
-        private bool _isKilled;
-        private bool _isFinished;
+        private State _state;
+        private bool _isRestarting;
 
-        public Action OnStart {get; set; }
-        public Action OnRestart {get; set; }
-        public Action OnKill {get; set; }
-        public Action OnFinish {get; set; }
-        public Action OnComplete {get; set; }
+        public Action OnReady { get; set; }
+        public Action OnStartRun { get; set; }
+        public Action OnRestartRun { get; set; }
+        public Action OnAnyRun { get; set; }
+        public Action OnKill { get; set; }
+        public Action OnFinish { get; set; }
+        public Action OnComplete { get; set; }
 
         protected CoroutineWrapper(MonoBehaviour mono, Func<IEnumerator> func) {
             _mono = mono ?? throw new ArgumentNullException(nameof(mono), "mono cannot be null");
@@ -24,68 +27,78 @@ namespace Mehmovic.Tools.Utility {
         }
 
         public CoroutineWrapper Start() {
-            if (_isKilled || _isFinished) throw new InvalidOperationException("The coroutine is already completed.");
-            return Start(isRestarted: false);
+            if (!IsReady()) throw new InvalidOperationException("The coroutine is already running or completed.");
+            return StartInternal();
         }
 
         public CoroutineWrapper Kill() {
-            if (_isKilled || _isFinished) throw new InvalidOperationException("The coroutine is already completed.");
-            return Kill(isRestarted: false);
+            if (IsCompleted()) throw new InvalidOperationException("The coroutine is already completed.");
+            return KillInternal();
         }
-        
+
         public CoroutineWrapper KillSafe() {
-            return Kill(isRestarted: false);
+            return KillInternal();
         }
 
         public CoroutineWrapper Restart() {
-            OnRestart?.Invoke();
-            Kill(isRestarted: true);
-            _isKilled = false;
-            _isFinished = false;
-            Start(isRestarted: true);
+            _isRestarting = true;
+            KillInternal();
+            StartInternal();
             return this;
         }
 
-        public bool IsKilled() => _isKilled;
-        public bool IsFinished() => _isFinished;
-        public bool IsCompleted() => _isFinished || _isKilled;
-        
-        private CoroutineWrapper Start(bool isRestarted) {
-            _coroutine = _mono.StartCoroutine(InnerEnumerator(_enumeratorFunc, isRestarted));
+        public bool IsReady() => _state == State.Ready;
+        public bool IsStartRunning() => !_isRestarting && _state == State.Running;
+        public bool IsRestartRunning() => _isRestarting && _state == State.Running;
+        public bool IsRunning() => _state == State.Running;
+        public bool IsKilled() => _state == State.Killed;
+        public bool IsFinished() => _state == State.Finished;
+        public bool IsCompleted() => _state is State.Finished or State.Killed;
+
+        private CoroutineWrapper StartInternal() {
+            _coroutine = _mono.StartCoroutine(InnerEnumerator(_enumeratorFunc));
             return this;
         }
-        
-        private CoroutineWrapper Kill(bool isRestarted) {
-            if (_isKilled || _isFinished) return this;
 
-            _isKilled = true;
+        private CoroutineWrapper KillInternal() {
+            if (IsCompleted()) return this;
+
             _mono.StopCoroutine(_coroutine);
             _coroutine = null;
-            
-            if (isRestarted) return this;
-            
+
+            if (_isRestarting) return this;
+
+            _state = State.Killed;
             OnKill?.Invoke();
             OnComplete?.Invoke();
             return this;
         }
-        
-        private IEnumerator InnerEnumerator(Func<IEnumerator> enumerator, bool isRestarted) {
-            if (!isRestarted) OnStart?.Invoke();
-            
+
+        private IEnumerator InnerEnumerator(Func<IEnumerator> enumerator) {
+            _state = State.Ready;
+            OnReady?.Invoke();
+
+            _state = State.Running;
+
+            if (_isRestarting) OnRestartRun?.Invoke();
+            else OnStartRun?.Invoke();
+
+            OnAnyRun?.Invoke();
+
             yield return enumerator.Invoke();
-            
-            if (_isKilled) yield break;
-            
-            _isFinished = true;
-            
+
+            if (IsCompleted()) yield break;
+
+            _state = State.Finished;
             OnFinish?.Invoke();
             OnComplete?.Invoke();
+            _coroutine = null;
         }
 
         static public CoroutineWrapper Create(MonoBehaviour mono, Func<IEnumerator> enumerator) {
             return new CoroutineWrapper(mono, enumerator);
         }
-        
+
         static public CoroutineWrapper Start(MonoBehaviour mono, Func<IEnumerator> enumerator) {
             return Create(mono, enumerator).Start();
         }
