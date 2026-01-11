@@ -16,5 +16,17 @@ namespace Mehmovic.Tools.Utility {
             Cancel();
             onCanceled?.Invoke();
         }
+        
+        public void SafeCancel() {
+            if (IsCanceled) return;
+            IsCanceled = true;
+            OnCanceled?.Invoke();
+        }
+        
+        public void SafeCancel(Action onCanceled) {
+            if (IsCanceled) return;
+            SafeCancel();
+            onCanceled?.Invoke();
+        }
     }
 }
