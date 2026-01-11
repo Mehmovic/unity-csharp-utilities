@@ -9,9 +9,9 @@ namespace Mehmovic.Tools.Utility {
 
         private CoroutineWrapper(
             MonoBehaviour mono,
-            Func<IEnumerator> enumerator,
+            Func<IEnumerator> func,
             T data
-        ) : base(mono, enumerator) {
+        ) : base(mono, func) {
             _data = data;
         }
 

@@ -8,8 +8,12 @@ namespace Mehmovic.Tools.Utility {
     public enum DelayState { Unknown, Cancelled, Finished };
     
     static public class MonoCoroutineExtensions {
-        static public CoroutineWrapper StartMonoCoroutine(this MonoBehaviour mono, Func<IEnumerator> enumerator) {
+        static public CoroutineWrapper RunCoroutine(this MonoBehaviour mono, Func<IEnumerator> enumerator) {
             return CoroutineWrapper.Start(mono, enumerator);
+        }
+        
+        static public CoroutineWrapper CreateCoroutine(this MonoBehaviour mono, Func<IEnumerator> enumerator) {
+            return CoroutineWrapper.Create(mono, enumerator);
         }
         
         static public Task UnityDelay(this MonoBehaviour monoBehaviour, float delayInSeconds) {
@@ -38,7 +42,7 @@ namespace Mehmovic.Tools.Utility {
 
             void OnCanceled() {
                 cancellation.OnCanceled -= OnCanceled;
-                wrapper.Stop();
+                wrapper.Kill();
                 tcs.TrySetResult(DelayState.Cancelled);
             }
             
