@@ -8,7 +8,6 @@ namespace Mehmovic.Tools.Utility {
         private readonly MonoBehaviour _mono;
         private readonly Func<IEnumerator> _enumerator;
 
-        private object _data;
         private Coroutine _coroutine;
         private bool _stopped;
 
@@ -32,19 +31,15 @@ namespace Mehmovic.Tools.Utility {
             return this;
         }
 
-        private CoroutineWrapper Stop() {
+        public CoroutineWrapper Stop() {
             if (_stopped) return this;
 
-            OnBeforeStop?.Invoke();
             _stopped = true;
+            OnBeforeStop?.Invoke();
             _mono.StopCoroutine(_coroutine);
             _coroutine = null;
             OnAfterStop?.Invoke();
             return this;
-        }
-
-        public CoroutineWrapper Kill() {
-            return Stop();
         }
 
         public CoroutineWrapper Restart() {
@@ -57,14 +52,11 @@ namespace Mehmovic.Tools.Utility {
         public bool IsStopped() => _stopped;
 
         static public CoroutineWrapper Create(MonoBehaviour mono, Func<IEnumerator> enumerator) {
-            var wrapper = new CoroutineWrapper(mono, enumerator);
-            return wrapper;
+            return new CoroutineWrapper(mono, enumerator);
         }
         
         static public CoroutineWrapper Start(MonoBehaviour mono, Func<IEnumerator> enumerator) {
-            var wrapper = new CoroutineWrapper(mono, enumerator);
-            wrapper.Start();
-            return wrapper;
+            return Create(mono, enumerator).Start();
         }
     }
 }

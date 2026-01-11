@@ -5,63 +5,47 @@ using System.Threading.Tasks;
 using UnityEngine;
 
 namespace Mehmovic.Tools.Utility {
+    public enum DelayState { Unknown, Cancelled, Finished };
+    
     static public class MonoCoroutineExtensions {
         static public CoroutineWrapper StartMonoCoroutine(this MonoBehaviour mono, Func<IEnumerator> enumerator) {
             return CoroutineWrapper.Start(mono, enumerator);
         }
         
         static public Task UnityDelay(this MonoBehaviour monoBehaviour, float delayInSeconds) {
-            var tcs = new TaskCompletionSource<TimerState>();
-            var wrapper = CoroutineWrapper.Create(monoBehaviour, () => RunTimerRoutine(tcs, delayInSeconds));
-            wrapper.Start();
-            return tcs.Task;
-            
-            static IEnumerator RunTimerRoutine(TaskCompletionSource<TimerState> tcs, float delayInSeconds) {
-                yield return new WaitForSeconds(delayInSeconds);
-                tcs.TrySetResult(TimerState.Finished);
-            }
+            return UnityDelayInternal(monoBehaviour, delayInSeconds, null);
         }
         
-        static public Task<TimerState> UnityDelay(this MonoBehaviour monoBehaviour, float delayInSeconds, CoroutineCancellation cancellation) {
-            var tcs = new TaskCompletionSource<TimerState>();
+        static public Task<DelayState> UnityDelay(this MonoBehaviour monoBehaviour, float delayInSeconds, CoroutineCancellation cancellation) {
+            return UnityDelayInternal(monoBehaviour, delayInSeconds, cancellation);
+        }
+        
+        static private Task<DelayState> UnityDelayInternal(MonoBehaviour monoBehaviour, float delayInSeconds, CoroutineCancellation cancellation) {
+            var tcs = new TaskCompletionSource<DelayState>();
             var wrapper = CoroutineWrapper.Create(monoBehaviour, () => RunTimerRoutine(tcs, delayInSeconds));
             
-            if (cancellation != null) {
+            if (cancellation is { IsCanceled: false }) {
                 cancellation.OnCanceled += OnCanceled;
             }
-            
-            wrapper.Start();
+
+            if (cancellation is { IsCanceled: true }) {
+                tcs.TrySetResult(DelayState.Cancelled);
+            } else {
+                wrapper.Start();
+            }
+
             return tcs.Task;
 
             void OnCanceled() {
                 cancellation.OnCanceled -= OnCanceled;
-                wrapper.Kill();
-                tcs.TrySetResult(TimerState.Cancelled);
+                wrapper.Stop();
+                tcs.TrySetResult(DelayState.Cancelled);
             }
             
-            static IEnumerator RunTimerRoutine(TaskCompletionSource<TimerState> tcs, float delayInSeconds) {
+            static IEnumerator RunTimerRoutine(TaskCompletionSource<DelayState> tcs, float delayInSeconds) {
                 yield return new WaitForSeconds(delayInSeconds);
-                tcs.TrySetResult(TimerState.Finished);
+                tcs.TrySetResult(DelayState.Finished);
             }
         }
     }
-
-    public class CoroutineCancellation {
-        public bool IsCanceled { get; private set; }
-
-        public event Action OnCanceled; 
-
-        public void Cancel() {
-            if (IsCanceled) throw new OperationCanceledException("The coroutine was canceled.");
-            IsCanceled = true;
-            OnCanceled?.Invoke();
-        }
-        
-        public void Cancel(Action onCanceled) {
-            Cancel();
-            onCanceled?.Invoke();
-        }
-    }
-    
-    public enum TimerState { Unknown, Cancelled, Finished };
 }

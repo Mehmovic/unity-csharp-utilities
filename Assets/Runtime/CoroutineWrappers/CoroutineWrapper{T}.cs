@@ -18,8 +18,7 @@ namespace Mehmovic.Tools.Utility {
         public T GetData() => _data;
 
         static public CoroutineWrapper<T> Create(MonoBehaviour mono, Func<IEnumerator> enumerator, T data) {
-            var wrapper = new CoroutineWrapper<T>(mono, enumerator, data);
-            return wrapper;
+            return new CoroutineWrapper<T>(mono, enumerator, data);
         }
 
         static public CoroutineWrapper<T> Start(MonoBehaviour mono, Func<IEnumerator> enumerator, T data) {
