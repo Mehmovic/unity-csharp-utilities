@@ -1,84 +1,125 @@
 using System;
 using System.Collections;
+using System.Diagnostics;
 
 using Mehmovic.Tools.Utility;
 
 using UnityEngine;
 
+using Debug = UnityEngine.Debug;
+
 public class SandboxCoroutineWrapper : MonoBehaviour {
 
-    private Routine _coroutine;
+    private Routine _routine;
     private Routine _repeatingCoroutine;
+    private Routine _exceptionCoroutine;
     
     private void Update() {
-        if (Input.GetKeyDown(KeyCode.Space)) {
-            this.RunRoutine(TestRoutine);
+        TestRoutineUpdate();
+        TestRepeatingRoutineUpdate();
+        TestRoutineExceptionUpdate();
+    }
+    
+    private void TestRoutineUpdate() {
+        if (Input.GetKeyDown(KeyCode.Q)) {
+            _routine = this.CreateRoutine(TestRoutine).SetName("Test");
+            _routine.OnReady = (_) => Debug.Log($"[routine] On Ready {_routine.IsReady()}");
+            _routine.OnStartRun = (_)  => Debug.Log($"[routine] On Start {_routine.IsStartRunning()}");
+            _routine.OnRestartRun = (_)  => Debug.Log($"[routine] On Restart {_routine.IsRestartRunning()}");
+            _routine.OnRun = (_)  => Debug.Log($"[routine] On Run {_routine.IsRunning()}");
+            _routine.OnCancel = (_)  => Debug.Log($"[routine] On Kill {_routine.IsCanceled()}");
+            _routine.OnSuccess = (_)  => Debug.Log($"[routine] On Finished {_routine.IsSuccess()}");
+            _routine.OnComplete = (_)  => Debug.Log($"[routine] On Completed {_routine.IsCompleted()}");
+            
+            Debug.Log(_routine);
+            _routine.Start();
+            Debug.Log(_routine);
         }
         
-        if (Input.GetKeyDown(KeyCode.T)) {
-            var cor = this.CreateRoutine(TestRoutineException)
-                .SetOnException((r) => Debug.Log(r.Exception.Message))
-                .Start();
-            Debug.Log(cor);
+        if (Input.GetKeyDown(KeyCode.W) && _routine != null) {
+            Debug.Log(_routine);
+            _routine.Start(); // throws exception
+            Debug.Log(_routine);
+        }
+        
+        if (Input.GetKeyDown(KeyCode.E) && _routine != null) {
+            Debug.Log(_routine);
+            _routine.Cancel();
+            Debug.Log(_routine);
         }
 
-        if (Input.GetKeyDown(KeyCode.Q)) {
+        if (Input.GetKeyDown(KeyCode.R) && _routine != null) {
+            Debug.Log(_routine);
+            _routine.Restart();
+            Debug.Log(_routine);
+        }
+    }
+    
+    private void TestRepeatingRoutineUpdate() {
+        if (Input.GetKeyDown(KeyCode.A)) {
             _repeatingCoroutine = this.CreateRoutine(TestRepeatingRoutine)
                 .SetRepeating(3, .5f)
                 .SetOnRestartRun((_) => _count = 0)
                 .SetOnComplete((_) => _count = 0)
                 .Start();
             _repeatingCoroutine.OnRestartRun += (_) => Debug.Log("[repeating routine] OnRestartRun");
+            Debug.Log(_repeatingCoroutine);
         }
-
-        if (Input.GetKeyDown(KeyCode.W) && _repeatingCoroutine != null) {
+        
+        if (Input.GetKeyDown(KeyCode.S) && _repeatingCoroutine != null) {
             _repeatingCoroutine.Cancel();
-        }
-        
-        if (Input.GetKeyDown(KeyCode.E) && _repeatingCoroutine != null) {
-            _repeatingCoroutine.Restart();
+            Debug.Log(_repeatingCoroutine);
         }
 
-        if (Input.GetKeyDown(KeyCode.C)) {
-            var routine = this.CreateRoutine(TestRoutine).SetName("Test");
-            routine.OnReady = (_) => Debug.Log($"[routine] On Ready {routine.IsReady()}");
-            routine.OnStartRun = (_)  => Debug.Log($"[routine] On Start {routine.IsStartRunning()}");
-            routine.OnRestartRun = (_)  => Debug.Log($"[routine] On Restart {routine.IsRestartRunning()}");
-            routine.OnRun = (_)  => Debug.Log($"[routine] On Run {routine.IsRunning()}");
-            routine.OnCancel = (_)  => Debug.Log($"[routine] On Kill {routine.IsCanceled()}");
-            routine.OnSuccess = (_)  => Debug.Log($"[routine] On Finished {routine.IsSuccess()}");
-            routine.OnComplete = (_)  => Debug.Log($"[routine] On Completed {routine.IsCompleted()}");
-            
-            _coroutine = routine;
-            Debug.Log(_coroutine);
-            _coroutine.Start();
-            Debug.Log(_coroutine);
+        if (Input.GetKeyDown(KeyCode.D) && _repeatingCoroutine != null) {
+            _repeatingCoroutine.Restart();
+            Debug.Log(_repeatingCoroutine);
+        }
+    }
+
+    private void TestRoutineExceptionUpdate() {
+        if (Input.GetKeyDown(KeyCode.Z)) {
+            _exceptionCoroutine = this.CreateRoutine(TestRoutineException)
+                .WrapInTryCatch()
+                .SetOnException((r) => Debug.Log(r.Exception.Message))
+                .Start();
+            Debug.Log(_exceptionCoroutine);
         }
         
-        if (Input.GetKeyDown(KeyCode.S) && _coroutine != null) {
-            Debug.Log(_coroutine);
-            _coroutine.Start();
-            Debug.Log(_coroutine);
+        if (Input.GetKeyDown(KeyCode.X) && _exceptionCoroutine != null) {
+            _exceptionCoroutine = _exceptionCoroutine.Cancel();
+            Debug.Log(_exceptionCoroutine);
         }
         
-        if (Input.GetKeyDown(KeyCode.K) && _coroutine != null) {
-            Debug.Log(_coroutine);
-            _coroutine.Cancel();
-            Debug.Log(_coroutine);
-        }
-        
-        if (Input.GetKeyDown(KeyCode.R) && _coroutine != null) {
-            Debug.Log(_coroutine);
-            _coroutine.Restart();
-            Debug.Log(_coroutine);
+        if (Input.GetKeyDown(KeyCode.C) && _exceptionCoroutine != null) {
+            _exceptionCoroutine = _exceptionCoroutine.UnwrapOfTryCatch().Restart();
+            Debug.Log(_exceptionCoroutine);
         }
     }
 
     static private IEnumerator TestRoutine() {
         Debug.Log("[Test] Initial Coroutine");
         yield return null;
-        Debug.Log("[Test] Do heavy work");
-        yield return new WaitForSeconds(5f);
+        var stopwatch = Stopwatch.StartNew();
+        yield return new WaitForSeconds(.5f);
+        stopwatch.Stop();
+        Debug.Log("[Test] Do heavy work" + stopwatch.Elapsed);
+        
+        stopwatch.Restart();
+        yield return new WaitForSeconds(1.2f);
+        stopwatch.Stop();
+        Debug.Log("[Test] Do heavy work" + stopwatch.Elapsed);
+        
+        stopwatch.Restart();
+        yield return new WaitForSeconds(0.05f);
+        stopwatch.Stop();
+        Debug.Log("[Test] Do heavy work" + stopwatch.Elapsed);
+        
+        stopwatch.Restart();
+        yield return new WaitForSeconds(2.5f);
+        stopwatch.Stop();
+        Debug.Log("[Test] Do heavy work" + stopwatch.Elapsed);
+        
         Debug.Log("[Test] End of Coroutine");
     }
     

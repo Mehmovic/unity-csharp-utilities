@@ -28,6 +28,7 @@ namespace Mehmovic.Tools.Utility {
         private State _state;
         private bool _isRestarting;
         private bool _isRestartCalled;
+        private bool _runInTryCatchBlock;
 
         public Action<Routine> OnReady { get; set; }
         public Action<Routine> OnStartRun { get; set; }
@@ -62,6 +63,16 @@ namespace Mehmovic.Tools.Utility {
             if (delay < 0f) throw new ArgumentOutOfRangeException(nameof(delay), "delay must be greater than or equal to 0");
             _numberOfInvocations = repeating;
             _delayBetweenInvocations = delay;
+            return this;
+        }
+
+        public Routine WrapInTryCatch() {
+            _runInTryCatchBlock = true;
+            return this;
+        }
+        
+        public Routine UnwrapOfTryCatch() {
+            _runInTryCatchBlock = false;
             return this;
         }
 
@@ -185,7 +196,9 @@ namespace Mehmovic.Tools.Utility {
             var wait = _delayBetweenInvocations > 0f ? new WaitForSeconds(_delayBetweenInvocations) : null;
             
             for (int i = 0; i < _numberOfInvocations; i++) {
-                yield return enumerator.Invoke();
+                if (_runInTryCatchBlock) yield return EnumerateWithTryCatch(enumerator);
+                else yield return enumerator.Invoke();
+
                 if (wait != null) yield return wait;
             }
 
@@ -195,6 +208,35 @@ namespace Mehmovic.Tools.Utility {
             OnSuccess?.Invoke(this);
             OnComplete?.Invoke(this);
             _coroutine = null;
+        }
+
+        private IEnumerator EnumerateWithTryCatch(Func<IEnumerator> enumerator) {
+            var enumeration = enumerator.Invoke();
+
+            enumerationLoop:
+            (object ret, bool moveNext) = DoEnumerate(enumeration);
+            if (moveNext) {
+                yield return ret;
+                goto enumerationLoop; 
+            }
+            
+            if (ret is Exception e) {
+                _state = State.Faulted;
+                Exception = e;
+                OnException?.Invoke(this);
+                OnComplete?.Invoke(this);
+            }
+
+            yield break;
+
+            static (object ret, bool moveNext) DoEnumerate(IEnumerator enumeration) {
+                try {
+                    bool next = enumeration.MoveNext();
+                    return next ? (enumeration.Current, true) : (null, false);
+                } catch (Exception e) {
+                    return (e, false);
+                }
+            }
         }
 
         static public Routine Create(MonoBehaviour mono, Func<IEnumerator> enumerator) {
