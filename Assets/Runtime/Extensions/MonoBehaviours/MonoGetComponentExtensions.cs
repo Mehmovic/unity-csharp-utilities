@@ -1,10 +1,7 @@
-using System.Collections;
-using System.Threading.Tasks;
-
 using UnityEngine;
 
 namespace Mehmovic.Tools.Utility {
-    static public class MonoBehaviourExtensions {
+    static public class MonoGetComponentExtensions {
         static public bool TryGetComponentInParent<T>(this GameObject unityGameObject, out T component) where T : class {
             component = unityGameObject.GetComponentInParent(typeof(T)) as T;
             return component != null;

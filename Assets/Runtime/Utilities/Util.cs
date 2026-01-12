@@ -53,8 +53,16 @@ static public class Util {
         return new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), Random.Range(-1f, 1f)).normalized;
     }
     
+    static public Vector3 GetRandomDirVec3XY() {
+        return new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), 0f).normalized;
+    }
+    
     static public Vector3 GetRandomDirVec3XZ() {
         return new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
+    }
+    
+    static public Vector3 GetRandomDirVec3YZ() {
+        return new Vector3(0f, Random.Range(-1f, 1f), Random.Range(-1f, 1f)).normalized;
     }
 
     static public int LayerMaskToLayer(int layerMask) {
