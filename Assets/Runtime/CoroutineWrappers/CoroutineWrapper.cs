@@ -5,25 +5,36 @@ using UnityEngine;
 
 namespace Mehmovic.Tools.Utility {
     public class CoroutineWrapper {
+        static private uint _globalId;
         private enum State { Ready, Running, Killed, Finished }
         private readonly MonoBehaviour _mono;
         private readonly Func<IEnumerator> _enumeratorFunc;
+        private readonly uint _id;
 
+        private string _name;
         private Coroutine _coroutine;
         private State _state;
         private bool _isRestarting;
 
-        public Action OnReady { get; set; }
-        public Action OnStartRun { get; set; }
-        public Action OnRestartRun { get; set; }
-        public Action OnAnyRun { get; set; }
-        public Action OnKill { get; set; }
-        public Action OnFinish { get; set; }
-        public Action OnComplete { get; set; }
+        public Action<CoroutineWrapper> OnReady { get; set; }
+        public Action<CoroutineWrapper> OnStartRun { get; set; }
+        public Action<CoroutineWrapper> OnRestartRun { get; set; }
+        public Action<CoroutineWrapper> OnRun { get; set; }
+        public Action<CoroutineWrapper> OnKill { get; set; }
+        public Action<CoroutineWrapper> OnFinish { get; set; }
+        public Action<CoroutineWrapper> OnComplete { get; set; }
 
-        protected CoroutineWrapper(MonoBehaviour mono, Func<IEnumerator> func) {
+        private CoroutineWrapper(MonoBehaviour mono, Func<IEnumerator> func) {
             _mono = mono ?? throw new ArgumentNullException(nameof(mono), "mono cannot be null");
             _enumeratorFunc = func ?? throw new ArgumentNullException(nameof(func), "enumeratorFunc cannot be null");
+            _name = $"Coroutine id: {_id = _globalId++}";
+        }
+
+        public CoroutineWrapper SetName(string name) {
+            _name = name == null ? _name : name == string.Empty
+                    ? $"id: {_id}"
+                    : $"{name} id: {_id}";
+            return this;
         }
 
         public CoroutineWrapper Start() {
@@ -44,6 +55,7 @@ namespace Mehmovic.Tools.Utility {
             _isRestarting = true;
             KillInternal();
             StartInternal();
+            _isRestarting = false;
             return this;
         }
 
@@ -54,6 +66,20 @@ namespace Mehmovic.Tools.Utility {
         public bool IsKilled() => _state == State.Killed;
         public bool IsFinished() => _state == State.Finished;
         public bool IsCompleted() => _state is State.Finished or State.Killed;
+
+        public override string ToString() {
+            if (IsReady()) return $"[{_name}] State: Ready"; 
+            if (IsFinished()) return $"[{_name}] State: Finished";
+            if (IsKilled()) return $"[{_name}] State: Killed";
+            if (IsRunning()) return $"[{_name}] State: Running";
+            throw new InvalidOperationException("State is not recognized.");
+        }
+        
+        public string ToString(bool printAllStates) {
+            return printAllStates
+                ? $"[{_name}] Ready: {IsReady()}, Finish: {IsFinished()}, Kill: {IsKilled()}, Running: {IsRunning()}"
+                : ToString();
+        }
 
         private CoroutineWrapper StartInternal() {
             _coroutine = _mono.StartCoroutine(InnerEnumerator(_enumeratorFunc));
@@ -69,29 +95,29 @@ namespace Mehmovic.Tools.Utility {
             if (_isRestarting) return this;
 
             _state = State.Killed;
-            OnKill?.Invoke();
-            OnComplete?.Invoke();
+            OnKill?.Invoke(this);
+            OnComplete?.Invoke(this);
             return this;
         }
 
         private IEnumerator InnerEnumerator(Func<IEnumerator> enumerator) {
             _state = State.Ready;
-            OnReady?.Invoke();
+            OnReady?.Invoke(this);
 
             _state = State.Running;
 
-            if (_isRestarting) OnRestartRun?.Invoke();
-            else OnStartRun?.Invoke();
+            if (_isRestarting) OnRestartRun?.Invoke(this);
+            else OnStartRun?.Invoke(this);
 
-            OnAnyRun?.Invoke();
+            OnRun?.Invoke(this);
 
             yield return enumerator.Invoke();
 
             if (IsCompleted()) yield break;
 
             _state = State.Finished;
-            OnFinish?.Invoke();
-            OnComplete?.Invoke();
+            OnFinish?.Invoke(this);
+            OnComplete?.Invoke(this);
             _coroutine = null;
         }
 
