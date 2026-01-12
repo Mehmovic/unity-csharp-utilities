@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 namespace Bootstrap {
     public class Bootstrap : MonoBehaviour {
         private string _nextScene;
-        private SystemInitializer _systemInitializer;
+        private ServiceLocator _serviceLocator;
 
         private void Awake() {
             if (_instance != null) {
@@ -23,7 +23,12 @@ namespace Bootstrap {
         private IEnumerator Start() {
             yield return null;
             Debug.Log("Bootstrap Initializing...");
-            yield return _systemInitializer.Initialize();
+            var task = _serviceLocator.Initialize();
+            while (!task.IsCompleted) yield return null;
+            if (task.IsFaulted || task.IsCanceled) {
+                if (task.Exception != null) Debug.LogException(task.Exception);
+                else Debug.LogException(new OperationCanceledException("The bootstrap service locator was canceled."));
+            }
             Debug.Log("Bootstrap Initialized");
             yield return SceneManager.LoadSceneAsync(_nextScene);
         }
@@ -33,8 +38,8 @@ namespace Bootstrap {
             return this;
         }
 
-        private Bootstrap SetSystemInitializer(SystemInitializer systemInitializer) {
-            _systemInitializer = systemInitializer;
+        private Bootstrap SetSystemInitializer(ServiceLocator serviceLocator) {
+            _serviceLocator = serviceLocator;
             return this;
         }
 
@@ -45,10 +50,8 @@ namespace Bootstrap {
             if (_instance != null) return _instance;
 
             var bootstrapGameObject = new GameObject("Bootstrap");
-            var system = bootstrapGameObject.AddComponent<SystemInitializer>();
-            var bootstrap = bootstrapGameObject.AddComponent<Bootstrap>();
-            bootstrap.SetSystemInitializer(system);
-            return bootstrap;
+            var system = bootstrapGameObject.AddComponent<ServiceLocator>();
+            return bootstrapGameObject.AddComponent<Bootstrap>().SetSystemInitializer(system);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
