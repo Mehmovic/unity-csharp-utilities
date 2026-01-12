@@ -3,7 +3,7 @@ using Mehmovic.Tools.Utility;
 
 
 public class SandboxUnityDelay : MonoBehaviour {
-    private readonly CoroutineCancellation _cancellation = new CoroutineCancellation();
+    private readonly RoutineCancellation _cancellation = new RoutineCancellation();
 
     private async void Start() {
         Debug.Log("[SandboxUnityDelay] Start");
