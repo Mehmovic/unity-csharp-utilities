@@ -11,6 +11,7 @@ using Debug = UnityEngine.Debug;
 public class SandboxCoroutineWrapper : MonoBehaviour {
 
     private Routine _routine;
+    private Routine _routineAsEnumerator;
     private Routine _repeatingCoroutine;
     private Routine _exceptionCoroutine;
     
@@ -18,6 +19,7 @@ public class SandboxCoroutineWrapper : MonoBehaviour {
         TestRoutineUpdate();
         TestRepeatingRoutineUpdate();
         TestRoutineExceptionUpdate();
+        TestRoutineAsEnumeratorUpdate();
     }
     
     private void TestRoutineUpdate() {
@@ -80,7 +82,9 @@ public class SandboxCoroutineWrapper : MonoBehaviour {
     private void TestRoutineExceptionUpdate() {
         if (Input.GetKeyDown(KeyCode.Z)) {
             _exceptionCoroutine = this.CreateRoutine(TestRoutineException)
-                .WrapInTryCatch()
+                .WrapExecutionInTryCatch()
+                .SetRepeating(3, 0.1f)
+                .SetBreakRepeatingOnException(true)
                 .SetOnException((r) => Debug.Log(r.Exception.Message))
                 .Start();
             Debug.Log(_exceptionCoroutine);
@@ -92,8 +96,15 @@ public class SandboxCoroutineWrapper : MonoBehaviour {
         }
         
         if (Input.GetKeyDown(KeyCode.C) && _exceptionCoroutine != null) {
-            _exceptionCoroutine = _exceptionCoroutine.UnwrapOfTryCatch().Restart();
+            _exceptionCoroutine = _exceptionCoroutine.UnwrapExecutionOutOfTryCatch().Restart();
             Debug.Log(_exceptionCoroutine);
+        }
+    }
+
+    private void TestRoutineAsEnumeratorUpdate() {
+        if (Input.GetKeyDown(KeyCode.Space)) {
+            _routineAsEnumerator = this.CreateRoutine(TestRoutine);
+            this.RunRoutine(TestRoutineAsEnumerator);
         }
     }
 
@@ -132,5 +143,11 @@ public class SandboxCoroutineWrapper : MonoBehaviour {
     private IEnumerator TestRepeatingRoutine() {
         yield return null;
         Debug.Log($"[TestRepeating] called {_count++}");
+    }
+
+    private IEnumerator TestRoutineAsEnumerator() {
+        yield return _routineAsEnumerator.AsEnumerator();
+        yield return _routineAsEnumerator.AsEnumerator();
+        yield return _routineAsEnumerator.AsEnumerator();
     }
 }

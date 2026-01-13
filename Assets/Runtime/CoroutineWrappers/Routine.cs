@@ -10,6 +10,7 @@ namespace Mehmovic.Tools.Utility {
         bool IsSuccess();
         bool IsFaulted();
         bool IsCanceled();
+        IEnumerator AsEnumerator();
     }
     
     public sealed class Routine : IRoutine {
@@ -26,9 +27,10 @@ namespace Mehmovic.Tools.Utility {
         private float _delayBetweenInvocations = 0f;
         private Coroutine _coroutine;
         private State _state;
-        private bool _isRestarting;
         private bool _isRestartCalled;
-        private bool _runInTryCatchBlock;
+        private bool _isRestarting;
+        private bool _breakRepeatingOnException;
+        private bool _executeInTryCatch;
 
         public Action<Routine> OnReady { get; set; }
         public Action<Routine> OnStartRun { get; set; }
@@ -66,13 +68,23 @@ namespace Mehmovic.Tools.Utility {
             return this;
         }
 
-        public Routine WrapInTryCatch() {
-            _runInTryCatchBlock = true;
+        public Routine SetBreakRepeatingOnException(bool breakRepeating) {
+            _breakRepeatingOnException = breakRepeating;
             return this;
         }
         
-        public Routine UnwrapOfTryCatch() {
-            _runInTryCatchBlock = false;
+        public Routine SetExecutionInTryCatch(bool executeInTryCatch) {
+            _executeInTryCatch = executeInTryCatch;
+            return this;
+        }
+
+        public Routine WrapExecutionInTryCatch() {
+            _executeInTryCatch = true;
+            return this;
+        }
+        
+        public Routine UnwrapExecutionOutOfTryCatch() {
+            _executeInTryCatch = false;
             return this;
         }
 
@@ -114,6 +126,10 @@ namespace Mehmovic.Tools.Utility {
         public Routine SetOnComplete(Action<Routine> onComplete) {
             OnComplete += onComplete;
             return this;
+        }
+
+        public IEnumerator AsEnumerator() {
+            return _enumeratorFunc.Invoke();
         }
 
         public Routine Start() {
@@ -196,7 +212,10 @@ namespace Mehmovic.Tools.Utility {
             var wait = _delayBetweenInvocations > 0f ? new WaitForSeconds(_delayBetweenInvocations) : null;
             
             for (int i = 0; i < _numberOfInvocations; i++) {
-                if (_runInTryCatchBlock) yield return EnumerateWithTryCatch(enumerator);
+                if (_executeInTryCatch) {
+                    yield return EnumerateWithTryCatch(enumerator);
+                    if (_breakRepeatingOnException && IsFaulted()) yield break;
+                }
                 else yield return enumerator.Invoke();
 
                 if (wait != null) yield return wait;
