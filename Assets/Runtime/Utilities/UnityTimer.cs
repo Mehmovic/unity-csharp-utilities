@@ -66,7 +66,7 @@ public sealed class UnityTimer : ICloneable {
 
     public UnityTimer StartTimer(float newTimerTick) {
         Stop();
-        _waitForSecond = new WaitForSecondsRealtime(newTimerTick);
+        _waitForSecond = new WaitForSecondsRealtime(Mathf.Max(0f, newTimerTick));
         _timerRoutine = _mono.StartCoroutine(TimerRoutine());
         return this;
     }

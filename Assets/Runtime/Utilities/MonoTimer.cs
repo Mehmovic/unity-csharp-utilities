@@ -25,7 +25,11 @@ public sealed class MonoTimer : MonoBehaviour {
     public event Action OnTick;
 
     private void Awake() {
-        UnityTimer = UnityTimer.Create(this);
+        UnityTimer = UnityTimer.Create(this)
+            .SetTimerTick(timerTick)
+            .SetSingleShot(singleShot)
+            .SetStopTickOnPause(stopTickOnGamePause);
+        
         UnityTimer.OnStart += OnStart;
         UnityTimer.OnTick += OnTick;
         
@@ -50,16 +54,12 @@ public sealed class MonoTimer : MonoBehaviour {
     }
 
     public MonoTimer StartTimer() {
-        UnityTimer.SetTimerTick(timerTick).SetSingleShot(singleShot)
-            .SetStopTickOnPause(stopTickOnGamePause)
-            .StartTimer();
+        UnityTimer.StartTimer();
         return this;
     }
 
-    public MonoTimer StartTimer(float newTimerTick) {
-        UnityTimer.SetTimerTick(newTimerTick).SetSingleShot(singleShot)
-            .SetStopTickOnPause(stopTickOnGamePause)
-            .StartTimer();
+    public MonoTimer StartTimer(float tempTimerTick) {
+        UnityTimer.StartTimer(tempTimerTick);
         return this;
     }
 
