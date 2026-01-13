@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Bootstrap {
     public class ServiceLocator : MonoBehaviour {
-        public async Task Initialize() {
+        public async Task InitializeAsync() {
         }
     }
 }

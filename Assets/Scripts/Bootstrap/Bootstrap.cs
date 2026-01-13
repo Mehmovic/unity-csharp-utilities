@@ -6,7 +6,10 @@ using UnityEngine.SceneManagement;
 
 
 namespace Bootstrap {
-    public class Bootstrap : MonoBehaviour {
+    public sealed class Bootstrap : MonoBehaviour {
+        private const string BootstrapScene = "BootstrapScene";
+        static private Bootstrap _instance;
+        
         private string _nextScene;
         private ServiceLocator _serviceLocator;
 
@@ -21,15 +24,16 @@ namespace Bootstrap {
         }
 
         private IEnumerator Start() {
-            yield return null;
-            Debug.Log("Bootstrap Initializing...");
-            var task = _serviceLocator.Initialize();
-            while (!task.IsCompleted) yield return null;
-            if (task.IsFaulted || task.IsCanceled) {
-                if (task.Exception != null) Debug.LogException(task.Exception);
-                else Debug.LogException(new OperationCanceledException("The bootstrap service locator was canceled."));
-            }
-            Debug.Log("Bootstrap Initialized");
+            Debug.Log("[Bootstrap] Initializing...");
+
+            var task = _serviceLocator.InitializeAsync().AsUnityTask();
+            yield return task;
+
+            Debug.Log($"[Bootstrap] Initialized successfully: {task.IsSuccess}");
+            
+            if (task.HasError()) Debug.LogException(task.Exception);
+            
+            if (string.IsNullOrWhiteSpace(_nextScene)) yield break;
             yield return SceneManager.LoadSceneAsync(_nextScene);
         }
 
@@ -42,9 +46,6 @@ namespace Bootstrap {
             _serviceLocator = serviceLocator;
             return this;
         }
-
-        private const string BootstrapScene = "BootstrapScene";
-        static private Bootstrap _instance;
 
         static private Bootstrap Build() {
             if (_instance != null) return _instance;
