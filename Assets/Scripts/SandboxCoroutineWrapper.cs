@@ -2,9 +2,8 @@ using System;
 using System.Collections;
 using System.Diagnostics;
 
-using Mehmovic.Tools.Utility;
-
 using UnityEngine;
+using UnityEngine.Mehmovic.Tools;
 
 using Debug = UnityEngine.Debug;
 

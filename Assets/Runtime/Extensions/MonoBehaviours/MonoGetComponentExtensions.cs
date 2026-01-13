@@ -1,6 +1,4 @@
-using UnityEngine;
-
-namespace Mehmovic.Tools.Utility {
+namespace UnityEngine.Mehmovic.Tools {
     static public class MonoGetComponentExtensions {
         static public bool TryGetComponentInParent<T>(this GameObject unityGameObject, out T component) where T : class {
             component = unityGameObject.GetComponentInParent(typeof(T)) as T;

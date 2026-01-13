@@ -1,9 +1,7 @@
 using System.Collections;
 using System.Threading.Tasks;
 
-using UnityEngine;
-
-namespace Mehmovic.Tools.Utility {
+namespace UnityEngine.Mehmovic.Tools {
     static public class MonoDelayRoutineExtensions {
         public enum DelayState { Unknown, Cancelled, Finished };
         

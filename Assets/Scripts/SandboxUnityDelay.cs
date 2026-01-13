@@ -1,6 +1,5 @@
 using UnityEngine;
-using Mehmovic.Tools.Utility;
-
+using UnityEngine.Mehmovic.Tools;
 
 public class SandboxUnityDelay : MonoBehaviour {
     private readonly RoutineCancellation _cancellation = new RoutineCancellation();

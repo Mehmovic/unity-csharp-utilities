@@ -1,9 +1,7 @@
 using System;
 using System.Collections;
 
-using UnityEngine;
-
-namespace Mehmovic.Tools.Utility {
+namespace UnityEngine.Mehmovic.Tools {
     static public class MonoCoroutineExtensions {
         static public Routine RunRoutine(this MonoBehaviour mono, Func<IEnumerator> enumerator) {
             return Routine.Start(mono, enumerator);

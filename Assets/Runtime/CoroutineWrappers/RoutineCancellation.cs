@@ -1,6 +1,6 @@
 using System;
 
-namespace Mehmovic.Tools.Utility {
+namespace UnityEngine.Mehmovic.Tools {
     public class RoutineCancellation {
         public bool IsCanceled { get; private set; }
 

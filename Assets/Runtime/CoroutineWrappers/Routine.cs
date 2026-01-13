@@ -1,9 +1,7 @@
 using System;
 using System.Collections;
 
-using UnityEngine;
-
-namespace Mehmovic.Tools.Utility {
+namespace UnityEngine.Mehmovic.Tools {
     public interface IRoutine {
         Exception Exception { get; }
         bool IsCompleted();

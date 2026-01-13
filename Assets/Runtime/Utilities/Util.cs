@@ -1,10 +1,6 @@
 using System.Runtime.CompilerServices;
 using UnityEngine;
-using System.Linq;
 using System.Collections;
-using System.Collections.Generic;
-
-using Mehmovic.Tools.Utility;
 
 static public class Util {
     static public T[] Shuffle<T>(T[] array, int seed) {
@@ -118,48 +114,6 @@ static public class Util {
 
     static public int Sign(int value) {
         return value >= 0 ? 1 : -1;
-    }
-
-    static public bool StringEquals(this string right, string left) {
-        return string.Equals(right, left, System.StringComparison.InvariantCultureIgnoreCase);
-    }
-
-    static public int StringCompare(this string right, string left) {
-        return string.Compare(right, left, System.StringComparison.InvariantCultureIgnoreCase);
-    }
-
-    static public bool StringContains(this string right, string value) {
-        return right.Contains(value, System.StringComparison.InvariantCultureIgnoreCase);
-    }
-
-    static public bool StringContains(this string right, char value) {
-        return right.Contains(value, System.StringComparison.InvariantCultureIgnoreCase);
-    }
-
-    static public bool HasElement<T>(this IEnumerable<T> enumerable) {
-        return enumerable != null && enumerable.Any();
-    }
-
-    static public bool HasElement<T>(this T list) where T : IList {
-        return list != null && list.Count > 0;
-    }
-
-    static public bool HasElement<T>(this T[] list) {
-        return list is { Length: > 0 };
-    }
-
-    static public void SafeAddRange<T>(this List<T> list, IEnumerable<T> newListToAdd) {
-        if (newListToAdd == null) return ;
-        IEnumerable<T> listToAdd = newListToAdd as T[] ?? newListToAdd.ToArray();
-        if (!listToAdd.Any()) { return; }
-        list.AddRange(listToAdd);
-    }
-
-    static public void SafeForEach<T>(this IEnumerable<T> enumerable, System.Action<T> action) {
-        IEnumerable<T> castEnumerable = enumerable as T[] ?? enumerable.ToArray();
-        if (castEnumerable.HasElement()) {
-            castEnumerable.ForEach(action);
-        }
     }
 
     static public void ErrIfNull(UnityEngine.Object unityObject, string nameof, GameObject gameObject, [CallerMemberName] string callerMemberName = null) {
