@@ -3,14 +3,15 @@ using System.Collections;
 
 using UnityEngine;
 
-public sealed class UnityTimer {
-    
+public sealed class UnityTimer : ICloneable {
     public event Action OnTick;
     public event Action OnStart;
 
     private readonly MonoBehaviour _mono;
     private WaitForSecondsRealtime _waitForSecond;
     private Coroutine _timerRoutine;
+    
+    // timer specific configs
     private float _timerTick;
     private bool _isPaused;
     private bool _singleShot;
@@ -30,21 +31,41 @@ public sealed class UnityTimer {
         _singleShot = isSingleShot;
         return this;
     }
-    
+
     public UnityTimer SetStopTickOnPause(bool stopTickOnGamePause) {
         _stopTickOnGamePause = stopTickOnGamePause;
         return this;
     }
 
+    public UnityTimer AddOnStart(Action onStart) {
+        OnStart += onStart;
+        return this;
+    }
+    
+    public UnityTimer AddOnTick(Action onTick) {
+        OnTick += onTick;
+        return this;
+    }
+    
+    public UnityTimer RemoveOnStart(Action onStart) {
+        OnStart -= onStart;
+        return this;
+    }
+    
+    public UnityTimer RemoveOnTick(Action onTick) {
+        OnTick -= onTick;
+        return this;
+    }
+
     public UnityTimer StartTimer() {
-        if (_timerRoutine != null) _mono.StopCoroutine(_timerRoutine);
+        Stop();
         _waitForSecond = new WaitForSecondsRealtime(_timerTick);
         _timerRoutine = _mono.StartCoroutine(TimerRoutine());
         return this;
     }
 
     public UnityTimer StartTimer(float newTimerTick) {
-        if (_timerRoutine != null) _mono.StopCoroutine(_timerRoutine);
+        Stop();
         _waitForSecond = new WaitForSecondsRealtime(newTimerTick);
         _timerRoutine = _mono.StartCoroutine(TimerRoutine());
         return this;
@@ -65,10 +86,23 @@ public sealed class UnityTimer {
         return this;
     }
 
+    public UnityTimer Clone() {
+        var timer = Create(_mono);
+        timer._timerTick = _timerTick;
+        timer._isPaused = _isPaused;
+        timer._singleShot = _singleShot;
+        timer._stopTickOnGamePause = _stopTickOnGamePause;
+        return timer;
+    }
+
+    object ICloneable.Clone() {
+        return Clone();
+    }
+
     private IEnumerator TimerRoutine() {
         bool shouldInvokeStart = true;
         bool isSingleShot = _singleShot;
-        
+
         while (true) {
             bool shouldPause = _isPaused || (_stopTickOnGamePause && Time.timeScale == 0f);
             if (shouldPause) { yield return null; } else {
@@ -82,5 +116,9 @@ public sealed class UnityTimer {
                 if (isSingleShot) { yield break; }
             }
         }
+    }
+
+    static public UnityTimer Create(MonoBehaviour monoBehaviour) {
+        return new UnityTimer(monoBehaviour);
     }
 }

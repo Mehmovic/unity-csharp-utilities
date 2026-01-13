@@ -25,7 +25,7 @@ public sealed class MonoTimer : MonoBehaviour {
     public event Action OnTick;
 
     private void Awake() {
-        UnityTimer = new UnityTimer(this);
+        UnityTimer = UnityTimer.Create(this);
         UnityTimer.OnStart += OnStart;
         UnityTimer.OnTick += OnTick;
         
