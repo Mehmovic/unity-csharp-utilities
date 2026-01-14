@@ -3,6 +3,8 @@ using System.Collections;
 
 namespace UnityEngine.Mehmovic.Tools {
     public interface IRoutine {
+        uint Id { get; }
+        string Name { get; }
         Exception Exception { get; }
         bool IsCompleted();
         bool IsSuccess();
@@ -17,10 +19,8 @@ namespace UnityEngine.Mehmovic.Tools {
         static private uint _globalId;
 
         private readonly MonoBehaviour _mono;
-        private readonly Func<IEnumerator> _enumeratorFunc;
-        private readonly uint _id;
+        private readonly Func<Routine, IEnumerator> _enumeratorFunc;
 
-        private string _name;
         private int _numberOfInvocations = 1;
         private float _delayBetweenInvocations = 0f;
         private Coroutine _coroutine;
@@ -38,19 +38,21 @@ namespace UnityEngine.Mehmovic.Tools {
         public Action<Routine> OnException { get; set; }
         public Action<Routine> OnCancel { get; set; }
         public Action<Routine> OnComplete { get; set; }
-        
+
+        public uint Id { get; }
+        public string Name { get; private set; }
         public Exception Exception { get; private set; }
 
-        private Routine(MonoBehaviour mono, Func<IEnumerator> func) {
+        private Routine(MonoBehaviour mono, Func<Routine, IEnumerator> func) {
             _mono = mono ?? throw new ArgumentNullException(nameof(mono), "mono cannot be null");
             _enumeratorFunc = func ?? throw new ArgumentNullException(nameof(func), "enumeratorFunc cannot be null");
-            _name = $"Coroutine id: {_id = _globalId++}";
+            Name = $"Coroutine id: {Id = _globalId++}";
         }
 
         public Routine SetName(string name) {
-            _name = name == null ? _name : name == string.Empty
-                    ? $"id: {_id}"
-                    : $"{name} id: {_id}";
+            Name = name == null ? Name : name == string.Empty
+                    ? $"id: {Id}"
+                    : $"{name} id: {Id}";
             return this;
         }
 
@@ -127,7 +129,7 @@ namespace UnityEngine.Mehmovic.Tools {
         }
 
         public IEnumerator AsEnumerator() {
-            return _enumeratorFunc.Invoke();
+            return _enumeratorFunc.Invoke(this);
         }
 
         public Routine Start() {
@@ -163,17 +165,17 @@ namespace UnityEngine.Mehmovic.Tools {
         public bool IsCompleted() => _state is State.Success or State.Cancelled or State.Faulted;
 
         public override string ToString() {
-            if (IsReady()) return $"[{_name}] State: Ready";
-            if (IsSuccess()) return $"[{_name}] State: Success";
-            if (IsCanceled()) return $"[{_name}] State: Cancelled";
-            if (IsRunning()) return $"[{_name}] State: Running";
-            if (IsFaulted()) return $"[{_name}] State: Faulted";
+            if (IsReady()) return $"[{Name}] State: Ready";
+            if (IsSuccess()) return $"[{Name}] State: Success";
+            if (IsCanceled()) return $"[{Name}] State: Cancelled";
+            if (IsRunning()) return $"[{Name}] State: Running";
+            if (IsFaulted()) return $"[{Name}] State: Faulted";
             throw new InvalidOperationException("State is not recognized.");
         }
 
         public string ToString(bool pretty) {
             return pretty
-                ? $"[{_name}] Ready: {IsReady()},  Running: {IsRunning()}, Success: {IsSuccess()}, Cancel: {IsCanceled()}, Fault: {IsFaulted()}"
+                ? $"[{Name}] Ready: {IsReady()},  Running: {IsRunning()}, Success: {IsSuccess()}, Cancel: {IsCanceled()}, Fault: {IsFaulted()}"
                 : ToString();
         }
 
@@ -196,7 +198,7 @@ namespace UnityEngine.Mehmovic.Tools {
             return this;
         }
 
-        private IEnumerator InnerEnumerator(Func<IEnumerator> enumerator) {
+        private IEnumerator InnerEnumerator(Func<Routine, IEnumerator> enumerator) {
             _state = State.Ready;
             OnReady?.Invoke(this);
 
@@ -214,7 +216,7 @@ namespace UnityEngine.Mehmovic.Tools {
                     yield return EnumerateWithTryCatch(enumerator);
                     if (_breakRepeatingOnException && IsFaulted()) yield break;
                 }
-                else yield return enumerator.Invoke();
+                else yield return enumerator.Invoke(this);
 
                 if (wait != null) yield return wait;
             }
@@ -227,8 +229,8 @@ namespace UnityEngine.Mehmovic.Tools {
             _coroutine = null;
         }
 
-        private IEnumerator EnumerateWithTryCatch(Func<IEnumerator> enumerator) {
-            var enumeration = enumerator.Invoke();
+        private IEnumerator EnumerateWithTryCatch(Func<Routine, IEnumerator> enumerator) {
+            var enumeration = enumerator.Invoke(this);
 
             enumerationLoop:
             (object ret, bool moveNext) = DoEnumerate(enumeration);
@@ -256,11 +258,11 @@ namespace UnityEngine.Mehmovic.Tools {
             }
         }
 
-        static public Routine Create(MonoBehaviour mono, Func<IEnumerator> enumerator) {
+        static public Routine Create(MonoBehaviour mono, Func<Routine, IEnumerator> enumerator) {
             return new Routine(mono, enumerator);
         }
 
-        static public Routine Start(MonoBehaviour mono, Func<IEnumerator> enumerator) {
+        static public Routine Start(MonoBehaviour mono, Func<Routine, IEnumerator> enumerator) {
             return Create(mono, enumerator).Start();
         }
     }

@@ -15,7 +15,7 @@ namespace UnityEngine.Mehmovic.Tools {
 
         static private Task<DelayState> UnityDelayInternal(MonoBehaviour monoBehaviour, float delayInSeconds, RoutineCancellation cancellation) {
             var tcs = new TaskCompletionSource<DelayState>();
-            var routine = Routine.Create(monoBehaviour, () => RunTimerRoutine(tcs, delayInSeconds));
+            var routine = Routine.Create(monoBehaviour, (_) => RunTimerRoutine(tcs, delayInSeconds));
 
             if (cancellation is { IsCanceled: false }) {
                 cancellation.OnCanceled += OnCanceled;

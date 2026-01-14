@@ -10,7 +10,6 @@ using Debug = UnityEngine.Debug;
 public class SandboxCoroutineWrapper : MonoBehaviour {
 
     private Routine _routine;
-    private Routine _routineAsEnumerator;
     private Routine _repeatingCoroutine;
     private Routine _exceptionCoroutine;
     
@@ -102,12 +101,12 @@ public class SandboxCoroutineWrapper : MonoBehaviour {
 
     private void TestRoutineAsEnumeratorUpdate() {
         if (Input.GetKeyDown(KeyCode.Space)) {
-            _routineAsEnumerator = this.CreateRoutine(TestRoutine);
-            this.RunRoutine(TestRoutineAsEnumerator);
+            var routineAsEnumerator = this.CreateRoutine(TestRoutineAsEnumeratorRoutine).SetName("Slave");
+            this.CreateRoutine((routine) => TestRoutineAsEnumerator(routine, routineAsEnumerator)).SetName("Master").Start();
         }
     }
 
-    static private IEnumerator TestRoutine() {
+    static private IEnumerator TestRoutine(Routine _) {
         Debug.Log("[Test] Initial Coroutine");
         yield return null;
         var stopwatch = Stopwatch.StartNew();
@@ -133,20 +132,26 @@ public class SandboxCoroutineWrapper : MonoBehaviour {
         Debug.Log("[Test] End of Coroutine");
     }
     
-    static private IEnumerator TestRoutineException() {
+    static private IEnumerator TestRoutineException(Routine _) {
         yield return null;
         throw new Exception("[Exception] Exception thrown in the coroutine");
     }
 
     private int _count = 0;
-    private IEnumerator TestRepeatingRoutine() {
+    private IEnumerator TestRepeatingRoutine(Routine _) {
         yield return null;
         Debug.Log($"[TestRepeating] called {_count++}");
     }
 
-    private IEnumerator TestRoutineAsEnumerator() {
-        yield return _routineAsEnumerator.AsEnumerator();
-        yield return _routineAsEnumerator.AsEnumerator();
-        yield return _routineAsEnumerator.AsEnumerator();
+    private IEnumerator TestRoutineAsEnumeratorRoutine(Routine routine) {
+        Debug.Log($"[TestRoutineAsEnumerator] called. {routine.Name}");
+        yield return new WaitForSeconds(1f);
+    }
+
+    private IEnumerator TestRoutineAsEnumerator(Routine routine, Routine routineAsEnumerator) {
+        Debug.Log($"[TestRoutineAsEnumerator] called. {routine.Name}");
+        yield return routineAsEnumerator.AsEnumerator();
+        yield return routineAsEnumerator.AsEnumerator();
+        yield return routineAsEnumerator.AsEnumerator();
     }
 }
