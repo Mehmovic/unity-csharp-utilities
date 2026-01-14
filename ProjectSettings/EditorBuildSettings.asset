@@ -9,9 +9,6 @@ EditorBuildSettings:
     path: Assets/Scenes/BootstrapScene.unity
     guid: c916a31cf78e4374094c48267760a2cc
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
-  - enabled: 1
     path: Assets/Scenes/SandboxCoroutineWrapperScene.unity
     guid: d8fdb1aa4c58cb04e811d9c6f35e390c
   m_configObjects: {}

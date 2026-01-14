@@ -9,8 +9,8 @@ namespace Bootstrap {
     public sealed class Bootstrap : MonoBehaviour {
         private const string BootstrapScene = "BootstrapScene";
         static private Bootstrap _instance;
-        
-        private string _nextScene;
+
+        private int? _nextSceneIndex;
         private ServiceLocator _serviceLocator;
 
         private void Awake() {
@@ -30,15 +30,15 @@ namespace Bootstrap {
             yield return task;
 
             Debug.Log($"[Bootstrap] Initialized successfully: {task.IsSuccess}");
-            
+
             if (task.HasError()) Debug.LogException(task.Exception);
-            
-            if (string.IsNullOrWhiteSpace(_nextScene)) yield break;
-            yield return SceneManager.LoadSceneAsync(_nextScene);
+
+            if (!_nextSceneIndex.HasValue) yield break;
+            yield return SceneManager.LoadSceneAsync(_nextSceneIndex.Value);
         }
 
-        private Bootstrap SetNextScene(string sceneName) {
-            _nextScene = sceneName;
+        private Bootstrap SetNextScene(int buildIndex) {
+            _nextSceneIndex = buildIndex;
             return this;
         }
 
@@ -47,10 +47,16 @@ namespace Bootstrap {
             return this;
         }
 
-        static private Bootstrap Build() {
+        private Bootstrap Build() {
+            gameObject.SetActive(true);
+            return this;
+        }
+
+        static private Bootstrap Create() {
             if (_instance != null) return _instance;
 
             var bootstrapGameObject = new GameObject("Bootstrap");
+            bootstrapGameObject.SetActive(false);
             var system = bootstrapGameObject.AddComponent<ServiceLocator>();
             return bootstrapGameObject.AddComponent<Bootstrap>().SetSystemInitializer(system);
         }
@@ -62,8 +68,8 @@ namespace Bootstrap {
 
             if (!isBootstrapScene) SceneManager.LoadScene(BootstrapScene);
 
-            var bootstrap = Build();
-            if (!isBootstrapScene) bootstrap.SetNextScene(scene.name);
+            int nextSceneIndex = isBootstrapScene ? 1 : scene.buildIndex;
+            Create().SetNextScene(nextSceneIndex).Build();
 
             return;
 
