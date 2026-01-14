@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 
 using UnityEngine;
 
-public class UnityTask : YieldInstruction, IEnumerator {
+public class UnityTask : IEnumerator {
     private readonly Task _task;
     private readonly IEnumerator _inner;
 
@@ -23,18 +23,18 @@ public class UnityTask : YieldInstruction, IEnumerator {
     public bool HasError() => Exception != null && (IsFaulted || IsCanceled);
 
     private IEnumerator WaitTask() {
-        while (!_task.IsCompleted) yield return null;
+        yield return new WaitUntil(() => _task.IsCompleted);
         IsCompleted = true;
 
         if (_task.IsFaulted) {
             IsFaulted = true;
-            Exception = _task.Exception ?? new Exception("Task faulted, reason unknown.");
+            Exception = _task.Exception?.GetBaseException() ?? new Exception("Task faulted, reason unknown.");
             yield break;
         }
 
         if (_task.IsCanceled) {
             IsCanceled = true;
-            Exception = _task.Exception != null ? _task.Exception : new OperationCanceledException();
+            Exception = _task.Exception?.GetBaseException() ?? new OperationCanceledException();
             yield break;
         }
 
@@ -46,7 +46,7 @@ public class UnityTask : YieldInstruction, IEnumerator {
     }
 
     bool IEnumerator.MoveNext() => _inner.MoveNext();
-    void IEnumerator.Reset() { _inner.Reset(); }
+    void IEnumerator.Reset() => throw new NotSupportedException();
     object IEnumerator.Current => _inner.Current;
 }
 
