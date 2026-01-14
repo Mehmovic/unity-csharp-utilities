@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
 
-namespace UnityEngine.Mehmovic.Tools {
+namespace UnityEngine.Mehmovic {
     public interface IRoutine {
         uint Id { get; }
         string Name { get; }

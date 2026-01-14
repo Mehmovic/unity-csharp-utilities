@@ -1,7 +1,5 @@
 using System.Threading.Tasks;
 
-using UnityEngine;
-
 static public class UnityTaskExtensions {
     static public UnityTask AsUnityTask(this Task task) {
         UnityTask unityTask = task;

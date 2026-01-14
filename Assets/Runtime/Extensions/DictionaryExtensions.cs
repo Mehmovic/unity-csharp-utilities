@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace UnityEngine.Mehmovic.Tools {
+namespace UnityEngine.Mehmovic {
     static public class DictionaryExtensions {
         static public void AddRangeOverride<TKey, TValue>(this IDictionary<TKey, TValue> dic, in Dictionary<TKey, TValue> dicToAdd) {
             dicToAdd.ForEach(x => dic[x.Key] = x.Value);

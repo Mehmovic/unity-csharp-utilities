@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/BootstrapScene.unity
+    path: Assets/Scenes/Bootstrap.unity
     guid: c916a31cf78e4374094c48267760a2cc
   - enabled: 1
     path: Assets/Scenes/SandboxCoroutineWrapperScene.unity

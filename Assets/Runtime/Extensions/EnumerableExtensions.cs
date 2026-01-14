@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace UnityEngine.Mehmovic.Tools {
+namespace UnityEngine.Mehmovic {
     static public class EnumerableExtensions {
         static public void ForEach<T>(this IEnumerable<T> source, Action<T> action) {
             foreach (var item in source)

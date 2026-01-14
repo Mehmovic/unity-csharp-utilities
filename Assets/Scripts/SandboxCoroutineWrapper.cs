@@ -3,7 +3,7 @@ using System.Collections;
 using System.Diagnostics;
 
 using UnityEngine;
-using UnityEngine.Mehmovic.Tools;
+using UnityEngine.Mehmovic;
 
 using Debug = UnityEngine.Debug;
 

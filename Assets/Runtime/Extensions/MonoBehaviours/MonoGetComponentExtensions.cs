@@ -1,4 +1,4 @@
-namespace UnityEngine.Mehmovic.Tools {
+namespace UnityEngine.Mehmovic {
     static public class MonoGetComponentExtensions {
         static public bool TryGetComponentInParent<T>(this GameObject unityGameObject, out T component) where T : class {
             component = unityGameObject.GetComponentInParent(typeof(T)) as T;
