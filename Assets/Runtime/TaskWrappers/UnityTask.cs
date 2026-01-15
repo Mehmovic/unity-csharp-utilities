@@ -23,6 +23,7 @@ public class UnityTask : IEnumerator {
     public bool HasError() => Exception != null && (IsFaulted || IsCanceled);
 
     private IEnumerator WaitTask() {
+        yield return null;
         yield return new WaitUntil(() => _task.IsCompleted);
         IsCompleted = true;
 
