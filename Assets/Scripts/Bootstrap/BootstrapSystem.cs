@@ -35,7 +35,7 @@ namespace Bootstrap {
             var task = _serviceLocator.InitializeAsync().AsUnityTask();
             yield return task;
 
-            if (task.HasError()) { OnFailure?.Invoke(task.Exception); } else {
+            if (task.HasError) { OnFailure?.Invoke(task.Exception); } else {
                 OnSuccess?.Invoke();
             }
 
@@ -53,7 +53,7 @@ namespace Bootstrap {
             return this;
         }
 
-        private BootstrapSystem SetSystemInitializer(ServiceLocator serviceLocator) {
+        private BootstrapSystem SetSystemLocator(ServiceLocator serviceLocator) {
             _serviceLocator = serviceLocator;
             return this;
         }
@@ -69,7 +69,7 @@ namespace Bootstrap {
             var bootstrapGameObject = new GameObject("Bootstrap");
             bootstrapGameObject.SetActive(false);
             var system = bootstrapGameObject.AddComponent<ServiceLocator>();
-            return bootstrapGameObject.AddComponent<BootstrapSystem>().SetSystemInitializer(system);
+            return bootstrapGameObject.AddComponent<BootstrapSystem>().SetSystemLocator(system);
         }
         
         static public void SuspendSceneLoadingExecution() {

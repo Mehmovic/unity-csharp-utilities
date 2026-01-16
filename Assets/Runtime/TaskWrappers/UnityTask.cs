@@ -8,6 +8,8 @@ public class UnityTask : IEnumerator {
     private readonly Task _task;
     private readonly IEnumerator _inner;
 
+    private float? _timeOut;
+
     protected UnityTask(Task task) {
         _task = task;
         _inner = WaitTask();
@@ -16,16 +18,27 @@ public class UnityTask : IEnumerator {
     public bool IsSuccess { get; private set; }
     public bool IsFaulted { get; private set; }
     public bool IsCanceled { get; private set; }
+    public bool IsTimedOut { get; private set; }
     public bool IsCompleted { get; private set; }
+    public bool IsCanceledOrTimedOut => IsCanceled || IsTimedOut;
+    public bool HasError => IsFaulted || IsCanceled || IsTimedOut;
 
     public Exception Exception { get; private set; }
 
-    public bool HasError() => Exception != null && (IsFaulted || IsCanceled);
+    public void SetTimeout(float timeout) {
+        _timeOut = timeout > 0f ? timeout : null;
+    }
 
     private IEnumerator WaitTask() {
-        yield return null;
-        yield return new WaitUntil(() => _task.IsCompleted);
+        yield return _timeOut.HasValue ? WaitWithTimeout() : WaitWithoutTimeout();
+
         IsCompleted = true;
+
+        if (!_task.IsCompleted) {
+            IsTimedOut = true;
+            Exception = new TimeoutException("Timed out");
+            yield break;
+        }
 
         if (_task.IsFaulted) {
             IsFaulted = true;
@@ -40,6 +53,15 @@ public class UnityTask : IEnumerator {
         }
 
         IsSuccess = true;
+    }
+    
+    private WaitUntil WaitWithoutTimeout() => new WaitUntil(() => _task.IsCompleted);
+    private WaitUntil WaitWithTimeout() {
+        float timer = 0f;
+        return new WaitUntil(() => {
+            timer += Time.deltaTime;
+            return timer >= _timeOut!.Value || _task.IsCompleted;
+        });
     }
 
     static public implicit operator UnityTask(Task task) {
