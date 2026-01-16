@@ -13,8 +13,8 @@ public sealed class MonoTimer : MonoBehaviour {
     [SerializeField] private bool singleShot;
 
     [Space]
-    [Tooltip("Stop ticking while game paused")]
-    [SerializeField] private bool stopTickOnGamePause;
+    [Tooltip("Stop ticking while game is paused")]
+    [SerializeField] private bool stopTickOnGamePause = true;
 
     [Space]
     [SerializeField] private StartMode startMode;

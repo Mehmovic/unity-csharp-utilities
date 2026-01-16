@@ -15,7 +15,7 @@ public sealed class UnityTimer : ICloneable {
     private float _timerTick;
     private bool _isPaused;
     private bool _singleShot;
-    private bool _stopTickOnGamePause;
+    private bool _stopTickOnGamePause = true;
 
     public UnityTimer(MonoBehaviour monoBehaviour) {
         _mono = monoBehaviour;
