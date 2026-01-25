@@ -12,7 +12,7 @@ namespace UnityEngine.Mehmovic {
         bool IsCanceled();
         IEnumerator AsEnumerator();
     }
-    
+
     public sealed class Routine : IRoutine {
         private enum State { Ready, Running, Cancelled, Success, Faulted }
 
@@ -30,14 +30,14 @@ namespace UnityEngine.Mehmovic {
         private bool _breakRepeatingOnException;
         private bool _executeInTryCatch;
 
-        public Action<Routine> OnReady { get; set; }
-        public Action<Routine> OnStartRun { get; set; }
-        public Action<Routine> OnRestartRun { get; set; }
-        public Action<Routine> OnRun { get; set; }
-        public Action<Routine> OnSuccess { get; set; }
-        public Action<Routine> OnException { get; set; }
-        public Action<Routine> OnCancel { get; set; }
-        public Action<Routine> OnComplete { get; set; }
+        public Action<Routine> OnReady { get; private set; }
+        public Action<Routine> OnStartRun { get; private set; }
+        public Action<Routine> OnRestartRun { get; private set; }
+        public Action<Routine> OnRun { get; private set; }
+        public Action<Routine> OnSuccess { get; private set; }
+        public Action<Routine> OnException { get; private set; }
+        public Action<Routine> OnCancel { get; private set; }
+        public Action<Routine> OnComplete { get; private set; }
 
         public uint Id { get; }
         public string Name { get; private set; }
@@ -50,7 +50,9 @@ namespace UnityEngine.Mehmovic {
         }
 
         public Routine SetName(string name) {
-            Name = name == null ? Name : name == string.Empty
+            Name = name == null
+                ? Name
+                : name == string.Empty
                     ? $"id: {Id}"
                     : $"{name} id: {Id}";
             return this;
@@ -72,7 +74,7 @@ namespace UnityEngine.Mehmovic {
             _breakRepeatingOnException = breakRepeating;
             return this;
         }
-        
+
         public Routine SetExecutionInTryCatch(bool executeInTryCatch) {
             _executeInTryCatch = executeInTryCatch;
             return this;
@@ -82,49 +84,185 @@ namespace UnityEngine.Mehmovic {
             _executeInTryCatch = true;
             return this;
         }
-        
+
         public Routine UnwrapExecutionOutOfTryCatch() {
             _executeInTryCatch = false;
             return this;
         }
 
         public Routine SetOnReady(Action<Routine> onReady) {
-            OnReady += onReady;
+            OnReady = onReady;
             return this;
         }
-        
-        public Routine SetStartRun(Action<Routine> onStartRun) {
-            OnStartRun += onStartRun;
+
+        public Routine SetOnReady(Action onReady) {
+            OnReady = _ => onReady?.Invoke();
             return this;
         }
-        
+
+        public Routine SetOnStartRun(Action<Routine> onStartRun) {
+            OnStartRun = onStartRun;
+            return this;
+        }
+
+        public Routine SetOnStartRun(Action onStartRun) {
+            OnStartRun = _ => onStartRun?.Invoke();
+            return this;
+        }
+
         public Routine SetOnRestartRun(Action<Routine> onRestartRun) {
-            OnRestartRun += onRestartRun;
+            OnRestartRun = onRestartRun;
             return this;
         }
-        
+
+        public Routine SetOnRestartRun(Action onRestartRun) {
+            OnRestartRun = _ => onRestartRun?.Invoke();
+            return this;
+        }
+
         public Routine SetOnRun(Action<Routine> onRun) {
-            OnRun += onRun;
+            OnRun = onRun;
             return this;
         }
-        
+
+        public Routine SetOnRun(Action onRun) {
+            OnRun = _ => onRun?.Invoke();
+            return this;
+        }
+
         public Routine SetOnSuccess(Action<Routine> onSuccess) {
-            OnSuccess += onSuccess;
+            OnSuccess = onSuccess;
             return this;
         }
-        
+
+        public Routine SetOnSuccess(Action onSuccess) {
+            OnSuccess = _ => onSuccess?.Invoke();
+            return this;
+        }
+
         public Routine SetOnException(Action<Routine> onException) {
-            OnException += onException;
+            OnException = onException;
             return this;
         }
-        
+
+        public Routine SetOnException(Action onException) {
+            OnException = _ => onException?.Invoke();
+            return this;
+        }
+
         public Routine SetOnCancel(Action<Routine> onCancel) {
-            OnCancel += onCancel;
+            OnCancel = onCancel;
             return this;
         }
-        
+
+        public Routine SetOnCancel(Action onCancel) {
+            OnCancel = _ => onCancel?.Invoke();
+            return this;
+        }
+
         public Routine SetOnComplete(Action<Routine> onComplete) {
-            OnComplete += onComplete;
+            OnComplete = onComplete;
+            return this;
+        }
+
+        public Routine SetOnComplete(Action onComplete) {
+            OnComplete = _ => onComplete?.Invoke();
+            return this;
+        }
+
+        public Routine AddListener(Func<Routine, Action<Routine>> listener, Action callback) {
+            return AddListener(listener, (_) => callback?.Invoke());
+        }
+
+        public Routine AddListener(Func<Routine, Action<Routine>> listener, Action<Routine> callback) {
+            Action<Routine> handler = listener?.Invoke(this);
+
+            if (ReferenceEquals(handler, OnReady)) {
+                OnReady += callback;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnStartRun)) {
+                OnStartRun += callback;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnRestartRun)) {
+                OnRestartRun += callback;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnRun)) {
+                OnRun += callback;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnSuccess)) {
+                OnSuccess += callback;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnException)) {
+                OnException += callback;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnCancel)) {
+                OnCancel += callback;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnComplete)) {
+                OnComplete += callback;
+                return this;
+            }
+
+            return this;
+        }
+
+        public Routine RemoveListeners(Func<Routine, Action<Routine>> listener) {
+            Action<Routine> handler = listener?.Invoke(this);
+
+            if (ReferenceEquals(handler, OnReady)) {
+                OnReady = null;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnStartRun)) {
+                OnStartRun = null;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnRestartRun)) {
+                OnRestartRun = null;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnRun)) {
+                OnRun = null;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnSuccess)) {
+                OnSuccess = null;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnException)) {
+                OnException = null;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnCancel)) {
+                OnCancel = null;
+                return this;
+            }
+
+            if (ReferenceEquals(handler, OnComplete)) {
+                OnComplete = null;
+                return this;
+            }
+
             return this;
         }
 
@@ -210,13 +348,12 @@ namespace UnityEngine.Mehmovic {
             OnRun?.Invoke(this);
 
             var wait = _delayBetweenInvocations > 0f ? new WaitForSeconds(_delayBetweenInvocations) : null;
-            
+
             for (int i = 0; i < _numberOfInvocations; i++) {
                 if (_executeInTryCatch) {
                     yield return EnumerateWithTryCatch(enumerator);
                     if (_breakRepeatingOnException && IsFaulted()) yield break;
-                }
-                else yield return enumerator.Invoke(this);
+                } else yield return enumerator.Invoke(this);
 
                 if (wait != null) yield return wait;
             }
@@ -236,9 +373,9 @@ namespace UnityEngine.Mehmovic {
             (object ret, bool moveNext) = DoEnumerate(enumeration);
             if (moveNext) {
                 yield return ret;
-                goto enumerationLoop; 
+                goto enumerationLoop;
             }
-            
+
             if (ret is Exception e) {
                 _state = State.Faulted;
                 Exception = e;
