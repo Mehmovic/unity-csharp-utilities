@@ -14,8 +14,6 @@ namespace Bootstrap {
         private bool _lockExecution;
 
         static public event Action OnStart;
-        static public event Action OnSuccess;
-        static public event Action<Exception> OnFailure;
         static public event Action OnComplete;
 
         private void Awake() {
@@ -32,14 +30,10 @@ namespace Bootstrap {
             yield return null; 
             OnStart?.Invoke();
 
-            var task = _serviceLocator.InitializeAsync().AsUnityTask();
-            yield return task;
-
-            if (task.HasError) { OnFailure?.Invoke(task.Exception); } else {
-                OnSuccess?.Invoke();
-            }
+            yield return _serviceLocator.InitializeAsync().AsUnityTask().Throwable();
 
             OnComplete?.Invoke();
+            
             yield return null;
             
             yield return new WaitWhile(() => _lockExecution);

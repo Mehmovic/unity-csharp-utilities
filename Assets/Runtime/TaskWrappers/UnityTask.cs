@@ -9,6 +9,7 @@ public class UnityTask : IEnumerator {
     private readonly IEnumerator _inner;
 
     private float? _timeOut;
+    private bool _isThrowable;
 
     protected UnityTask(Task task) {
         _task = task;
@@ -25,8 +26,14 @@ public class UnityTask : IEnumerator {
 
     public Exception Exception { get; private set; }
 
-    public void SetTimeout(float timeout) {
+    public UnityTask Throwable() {
+        _isThrowable = true;
+        return this;
+    }
+    
+    public UnityTask SetTimeout(float timeout) {
         _timeOut = timeout > 0f ? timeout : null;
+        return this;
     }
 
     private IEnumerator WaitTask() {
@@ -36,19 +43,22 @@ public class UnityTask : IEnumerator {
 
         if (!_task.IsCompleted) {
             IsTimedOut = true;
-            Exception = new TimeoutException("Timed out");
+            Exception = new TimeoutException("Timed out, note the task continues its execution");
+            Throw();
             yield break;
         }
 
         if (_task.IsFaulted) {
             IsFaulted = true;
-            Exception = _task.Exception?.GetBaseException() ?? new Exception("Task faulted, reason unknown.");
+            Exception = _task.Exception?.GetBaseException() ?? new Exception("Task faulted, reason: unknown.");
+            Throw();
             yield break;
         }
 
         if (_task.IsCanceled) {
             IsCanceled = true;
             Exception = _task.Exception?.GetBaseException() ?? new OperationCanceledException();
+            Throw();
             yield break;
         }
 
@@ -62,6 +72,10 @@ public class UnityTask : IEnumerator {
             timer += Time.deltaTime;
             return timer >= _timeOut!.Value || _task.IsCompleted;
         });
+    }
+
+    private void Throw() {
+        if (_isThrowable && Exception != null) throw Exception;
     }
 
     static public implicit operator UnityTask(Task task) {
