@@ -11,7 +11,7 @@ namespace Bootstrap {
 
         private int? _nextSceneIndex;
         private ServiceLocator _serviceLocator;
-        private bool _lockExecution;
+        private int _sceneLoadinglockCounter;
 
         static public event Action OnStart;
         static public event Action OnComplete;
@@ -36,7 +36,7 @@ namespace Bootstrap {
             
             yield return null;
             
-            yield return new WaitWhile(() => _lockExecution);
+            yield return new WaitWhile(() => _sceneLoadinglockCounter > 0);
 
             if (!_nextSceneIndex.HasValue) yield break;
             yield return SceneManager.LoadSceneAsync(_nextSceneIndex.Value);
@@ -66,12 +66,12 @@ namespace Bootstrap {
             return bootstrapGameObject.AddComponent<BootstrapSystem>().SetSystemLocator(system);
         }
         
-        static public void SuspendSceneLoadingExecution() {
-            _instance._lockExecution = true;
+        static public void LockSceneLoading() {
+            ++_instance._sceneLoadinglockCounter;
         }
 
-        static public void ContinueSceneLoadingExecution() {
-            _instance._lockExecution = false;
+        static public void ReleaseSceneLoading() {
+            --_instance._sceneLoadinglockCounter;
         }
         
         static public ServiceLocator GetServiceLocator() => _instance._serviceLocator;
