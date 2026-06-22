@@ -11,7 +11,7 @@ namespace Bootstrap {
 
         private int? _nextSceneIndex;
         private ServiceLocator _serviceLocator;
-        private int _sceneLoadinglockCounter;
+        private int _sceneLoadingLockCounter;
 
         static public event Action OnStart;
         static public event Action OnComplete;
@@ -36,7 +36,7 @@ namespace Bootstrap {
             
             yield return null;
             
-            yield return new WaitWhile(() => _sceneLoadinglockCounter > 0);
+            yield return new WaitWhile(() => _sceneLoadingLockCounter > 0);
 
             if (!_nextSceneIndex.HasValue) yield break;
             yield return SceneManager.LoadSceneAsync(_nextSceneIndex.Value);
@@ -67,11 +67,11 @@ namespace Bootstrap {
         }
         
         static public void LockSceneLoading() {
-            ++_instance._sceneLoadinglockCounter;
+            ++_instance._sceneLoadingLockCounter;
         }
 
         static public void ReleaseSceneLoading() {
-            --_instance._sceneLoadinglockCounter;
+            --_instance._sceneLoadingLockCounter;
         }
         
         static public ServiceLocator GetServiceLocator() => _instance._serviceLocator;

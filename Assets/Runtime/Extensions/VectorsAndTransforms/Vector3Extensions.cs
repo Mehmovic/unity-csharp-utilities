@@ -100,14 +100,14 @@ static public class Vector3Extensions {
         return new Vector3(vec3.x, y, z);
     }
 
-    static public Vector3 ClampLessThan(this Vector3 vec, float minValue, float clampedValue) {
+    static public Vector3 ClampIfLessThan(this Vector3 vec, float minValue, float clampedValue) {
         float calibratedX = (vec.x < minValue && vec.x > -minValue) ? clampedValue : vec.x;
         float calibratedY = (vec.y < minValue && vec.y > -minValue) ? clampedValue : vec.y;
         float calibratedZ = (vec.z < minValue && vec.z > -minValue) ? clampedValue : vec.z;
         return new Vector3(calibratedX, calibratedY, calibratedZ);
     }
 
-    static public Vector3 ClampMoreThan(this Vector3 vec, float maxValue, float clampedValue) {
+    static public Vector3 ClampIfMoreThan(this Vector3 vec, float maxValue, float clampedValue) {
         float calibratedX = (vec.x > maxValue && vec.x < -maxValue) ? clampedValue : vec.x;
         float calibratedY = (vec.y > maxValue && vec.y < -maxValue) ? clampedValue : vec.y;
         float calibratedZ = (vec.z > maxValue && vec.z < -maxValue) ? clampedValue : vec.z;
